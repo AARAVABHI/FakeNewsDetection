@@ -1,0 +1,604 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>News Summarization & Detection</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --bg: #0f172a;
+        --panel: rgba(15, 23, 42, 0.85);
+        --surface: rgba(255, 255, 255, 0.08);
+        --surface-strong: rgba(255, 255, 255, 0.12);
+        --border: rgba(148, 163, 184, 0.18);
+        --text: #e2e8f0;
+        --muted: #94a3b8;
+        --primary: #38bdf8;
+        --primary-dark: #0ea5e9;
+        --success: #22c55e;
+        --danger: #fb7185;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        font-family:
+          Inter,
+          system-ui,
+          -apple-system,
+          BlinkMacSystemFont,
+          "Segoe UI",
+          sans-serif;
+        background:
+          radial-gradient(
+            circle at top left,
+            rgba(56, 189, 248, 0.18),
+            transparent 22%
+          ),
+          radial-gradient(
+            circle at bottom right,
+            rgba(16, 185, 129, 0.14),
+            transparent 20%
+          ),
+          linear-gradient(180deg, #020617 0%, #0f172a 100%);
+        color: var(--text);
+        display: flex;
+        flex-direction: column;
+        padding: 1.5rem;
+      }
+
+      .page-shell {
+        width: min(1200px, 100%);
+        margin: 0 auto;
+        display: grid;
+        gap: 1.5rem;
+        flex: 1;
+      }
+
+      .hero {
+        padding: 2rem;
+        border: 1px solid var(--border);
+        border-radius: 30px;
+        background: rgba(15, 23, 42, 0.9);
+        backdrop-filter: blur(18px);
+        box-shadow: 0 35px 120px rgba(15, 23, 42, 0.28);
+        display: grid;
+        gap: 1rem;
+      }
+
+      .hero h1 {
+        margin: 0;
+        font-size: clamp(2.2rem, 4vw, 3.6rem);
+        line-height: 1.02;
+      }
+
+      .hero p {
+        margin: 0;
+        max-width: 780px;
+        color: var(--muted);
+        font-size: 1rem;
+        line-height: 1.75;
+      }
+
+      .hero .tagline {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.75rem;
+        padding: 0.55rem 0.85rem;
+        border-radius: 999px;
+        background: rgba(56, 189, 248, 0.14);
+        color: var(--primary);
+        font-weight: 600;
+        letter-spacing: 0.01em;
+        width: fit-content;
+      }
+
+      .content-panel {
+        display: block;
+        gap: 1rem;
+      }
+
+      .chat-panel {
+        border-radius: 30px;
+        background: var(--panel);
+        border: 1px solid var(--border);
+        backdrop-filter: blur(18px);
+        overflow: hidden;
+        box-shadow: 0 22px 80px rgba(15, 23, 42, 0.14);
+        display: flex;
+        flex-direction: column;
+        min-height: 620px;
+      }
+
+      .chat-header,
+      .panel-header {
+        padding: 1.5rem 1.75rem;
+        border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+      }
+
+      .chat-header h2,
+      .panel-header h2 {
+        margin: 0;
+        font-size: 1.3rem;
+      }
+
+      .chat-header p {
+        margin: 0.75rem 0 0;
+        color: var(--muted);
+        line-height: 1.8;
+      }
+
+      .chat-container {
+        flex: 1;
+        padding: 1.5rem;
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+        overflow-y: auto;
+      }
+
+      .message {
+        max-width: 76%;
+        padding: 1.1rem 1.2rem;
+        border-radius: 26px;
+        font-size: 0.98rem;
+        line-height: 1.7;
+        white-space: pre-wrap;
+        word-break: break-word;
+        box-shadow: 0 18px 45px rgba(15, 23, 42, 0.08);
+      }
+
+      .user-message {
+        align-self: flex-end;
+        background: linear-gradient(
+          135deg,
+          rgba(56, 189, 248, 0.95),
+          rgba(14, 165, 233, 0.95)
+        );
+        color: #ffffff;
+        border-bottom-right-radius: 6px;
+        border-bottom-left-radius: 26px;
+      }
+
+      .bot-message {
+        align-self: flex-start;
+        background: rgba(255, 255, 255, 0.08);
+        color: var(--text);
+        border-bottom-left-radius: 6px;
+        border-bottom-right-radius: 26px;
+        border: 1px solid rgba(148, 163, 184, 0.12);
+      }
+
+      .bot-message strong {
+        color: #ffffff;
+      }
+
+      .message code {
+        display: block;
+        margin-top: 0.75rem;
+        white-space: pre-wrap;
+        background: rgba(15, 23, 42, 0.7);
+        border: 1px solid rgba(148, 163, 184, 0.16);
+        border-radius: 16px;
+        padding: 1rem;
+        color: #cbd5e1;
+        font-family:
+          ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
+          "Liberation Mono", "Courier New", monospace;
+      }
+
+      .options-row {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 1rem;
+        padding: 1rem 1.5rem 0 1.5rem;
+      }
+
+      .option-field {
+        display: flex;
+        flex-direction: column;
+        gap: 0.4rem;
+      }
+
+      .option-field label {
+        color: var(--muted);
+        font-size: 0.9rem;
+      }
+
+      .option-field input[type="number"],
+      .option-field input[type="checkbox"] {
+        border: none;
+        border-radius: 16px;
+        padding: 0.9rem 1rem;
+        background: rgba(255, 255, 255, 0.08);
+        color: var(--text);
+        outline: none;
+        font-size: 0.95rem;
+      }
+
+      .option-toggle {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.75rem;
+        padding: 0.9rem 1rem;
+        border-radius: 16px;
+        background: rgba(255, 255, 255, 0.08);
+        color: var(--text);
+        cursor: pointer;
+        border: 1px solid rgba(148, 163, 184, 0.12);
+      }
+
+      .option-toggle input {
+        width: 1rem;
+        height: 1rem;
+      }
+
+      .secondary-button {
+        border: 1px solid rgba(148, 163, 184, 0.15);
+        background: rgba(255, 255, 255, 0.06);
+        color: var(--text);
+        padding: 1rem 1.4rem;
+        border-radius: 18px;
+        cursor: pointer;
+        font-weight: 600;
+        transition:
+          background 0.2s ease,
+          transform 0.2s ease;
+      }
+
+      .secondary-button:hover {
+        background: rgba(255, 255, 255, 0.12);
+        transform: translateY(-1px);
+      }
+
+      .result-grid {
+        display: grid;
+        gap: 1rem;
+      }
+
+      .result-card {
+        padding: 1rem 1.2rem;
+        border-radius: 22px;
+        background: rgba(255, 255, 255, 0.06);
+        border: 1px solid rgba(148, 163, 184, 0.12);
+      }
+
+      .result-card h3 {
+        margin: 0 0 0.65rem;
+        font-size: 1rem;
+        color: #ffffff;
+      }
+
+      .source-list,
+      .headline-list {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+        display: grid;
+        gap: 0.75rem;
+      }
+
+      .source-item,
+      .headline-item {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 0.8rem;
+        align-items: center;
+        padding: 0.95rem 1rem;
+        border-radius: 18px;
+        background: rgba(15, 23, 42, 0.7);
+        border: 1px solid rgba(148, 163, 184, 0.1);
+      }
+
+      .source-item a,
+      .headline-item a {
+        color: var(--primary);
+        text-decoration: none;
+      }
+
+      .status-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.45rem 0.9rem;
+        border-radius: 999px;
+        background: rgba(56, 189, 248, 0.14);
+        color: var(--primary);
+        font-size: 0.9rem;
+        font-weight: 700;
+      }
+
+      .input-footer {
+        padding: 1.5rem;
+        background: rgba(15, 23, 42, 0.95);
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 1rem;
+        align-items: center;
+      }
+
+      .input-field {
+        width: 100%;
+        border: none;
+        outline: none;
+        border-radius: 18px;
+        padding: 1rem 1.2rem;
+        font-size: 1rem;
+        color: var(--text);
+        background: rgba(255, 255, 255, 0.08);
+        box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.08);
+      }
+
+      .input-field::placeholder {
+        color: rgba(226, 232, 240, 0.55);
+      }
+
+      .send-button {
+        border: none;
+        border-radius: 18px;
+        background: linear-gradient(135deg, #38bdf8, #0ea5e9);
+        color: white;
+        padding: 1rem 1.6rem;
+        font-size: 1rem;
+        font-weight: 700;
+        cursor: pointer;
+        transition:
+          transform 0.2s ease,
+          box-shadow 0.2s ease;
+        box-shadow: 0 18px 40px rgba(56, 189, 248, 0.25);
+      }
+
+      .send-button:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 22px 48px rgba(56, 189, 248, 0.28);
+      }
+
+      .info-panel {
+        display: grid;
+        gap: 1rem;
+        padding: 1.5rem;
+      }
+
+      .info-card {
+        padding: 1.35rem;
+        border-radius: 24px;
+        background: rgba(255, 255, 255, 0.06);
+        border: 1px solid rgba(148, 163, 184, 0.12);
+      }
+
+      .info-card h3 {
+        margin: 0 0 0.85rem;
+        font-size: 1.05rem;
+      }
+
+      .info-card p,
+      .info-card li {
+        margin: 0;
+        color: var(--muted);
+        line-height: 1.75;
+        font-size: 0.98rem;
+      }
+
+      .info-card ul {
+        padding-left: 1.2rem;
+        margin: 0.75rem 0 0;
+      }
+
+      .info-card li + li {
+        margin-top: 0.55rem;
+      }
+
+      @media (max-width: 880px) {
+        .content-panel {
+          grid-template-columns: 1fr;
+        }
+
+        .message {
+          max-width: 100%;
+        }
+      }
+
+      @media (max-width: 600px) {
+        body {
+          padding: 0.9rem;
+        }
+
+        .hero,
+        .chat-panel,
+        .info-panel {
+          border-radius: 24px;
+        }
+
+        .input-footer {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="page-shell">
+      <section class="hero">
+        <span class="tagline">AI-powered news summarization</span>
+        <h1>Get fast news summaries and fake news detection in one place.</h1>
+        <p>
+          Paste a topic or headline and let the assistant analyze recent
+          coverage, then provide a concise summary with credibility insights.
+        </p>
+      </section>
+
+      <div class="content-panel">
+        <section class="chat-panel">
+          <div class="chat-header">
+            <h2>Chat with the news analyzer</h2>
+            <p>
+              Ask about any topic and receive a focused summary plus a quick
+              fake-news signal.
+            </p>
+          </div>
+
+          <div class="chat-container" id="chat-container"></div>
+
+          <div class="options-row">
+            <div class="option-field">
+              <label for="maxResults">Article limit</label>
+              <input
+                id="maxResults"
+                type="number"
+                min="3"
+                max="30"
+                value="10"
+              />
+            </div>
+            <div class="option-field">
+              <label>Show sources</label>
+              <label class="option-toggle">
+                <input id="includeSources" type="checkbox" checked />
+                Include source list
+              </label>
+            </div>
+            <div
+              class="option-field"
+              style="align-self: end; display: flex; justify-content: flex-end"
+            >
+              <button class="secondary-button" onclick="clearChat()">
+                Clear chat
+              </button>
+            </div>
+          </div>
+
+          <div class="input-footer">
+            <input
+              id="queryInput"
+              class="input-field"
+              type="text"
+              placeholder="Ask about news (e.g., AI, Elections, Climate Change)..."
+            />
+            <button class="send-button" onclick="sendQuery()">
+              Send query
+            </button>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <script>
+      async function sendQuery() {
+        const input = document.getElementById("queryInput");
+        const chatContainer = document.getElementById("chat-container");
+        const query = input.value.trim();
+
+        if (!query) return;
+
+        const userMsg = document.createElement("div");
+        userMsg.className = "message user-message";
+        userMsg.textContent = query;
+        chatContainer.appendChild(userMsg);
+        chatContainer.scrollTop = chatContainer.scrollHeight;
+
+        const loadingMsg = document.createElement("div");
+        loadingMsg.className = "message bot-message";
+        loadingMsg.textContent = "Analyzing news, please wait...";
+        chatContainer.appendChild(loadingMsg);
+        chatContainer.scrollTop = chatContainer.scrollHeight;
+
+        try {
+          const response = await fetch("http://127.0.0.1:8000/ask", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+              query,
+              max_results: Number(document.getElementById("maxResults").value),
+              include_sources:
+                document.getElementById("includeSources").checked,
+            }),
+          });
+
+          const data = await response.json();
+          chatContainer.removeChild(loadingMsg);
+
+          const botMsg = document.createElement("div");
+          botMsg.className = "message bot-message";
+          botMsg.innerHTML = `
+            <div class="status-pill">Sentiment: ${data.sentiment[0].label} (${Math.round(
+              data.sentiment[0].score * 100,
+            )}%)</div>
+            <strong>Summary:</strong><br>${data.summary}<br><br>
+            <strong>Fake News Detection:</strong>
+            <code>${JSON.stringify(data.fake_news_detection, null, 2)}</code>
+          `;
+          chatContainer.appendChild(botMsg);
+
+          if (data.sources && data.sources.length > 0) {
+            const sourcesCard = document.createElement("div");
+            sourcesCard.className = "result-card";
+            sourcesCard.innerHTML = `
+              <h3>Source documents</h3>
+              <ul class="source-list">
+                ${data.sources
+                  .map(
+                    (source) =>
+                      `<li class="source-item"><div><strong>${source.title}</strong><br /><span>${source.source}</span></div><a href="${source.url}" target="_blank">Open</a></li>`,
+                  )
+                  .join("")}
+              </ul>
+            `;
+            chatContainer.appendChild(sourcesCard);
+          }
+
+          if (data.top_headlines && data.top_headlines.length > 0) {
+            const headlineCard = document.createElement("div");
+            headlineCard.className = "result-card";
+            headlineCard.innerHTML = `
+              <h3>Top headlines</h3>
+              <ul class="headline-list">
+                ${data.top_headlines
+                  .map(
+                    (headline) =>
+                      `<li class="headline-item"><div>${headline.title}</div><a href="${headline.url}" target="_blank">Read</a></li>`,
+                  )
+                  .join("")}
+              </ul>
+            `;
+            chatContainer.appendChild(headlineCard);
+          }
+
+          chatContainer.scrollTop = chatContainer.scrollHeight;
+        } catch (error) {
+          console.error(error);
+          if (chatContainer.contains(loadingMsg)) {
+            chatContainer.removeChild(loadingMsg);
+          }
+
+          const errMsg = document.createElement("div");
+          errMsg.className = "message bot-message";
+          errMsg.textContent = "❌ Error fetching response from API.";
+          chatContainer.appendChild(errMsg);
+          chatContainer.scrollTop = chatContainer.scrollHeight;
+        }
+
+        input.value = "";
+        input.focus();
+      }
+
+      function clearChat() {
+        document.getElementById("chat-container").innerHTML = "";
+      }
+
+      document
+        .getElementById("queryInput")
+        .addEventListener("keypress", function (event) {
+          if (event.key === "Enter") {
+            event.preventDefault();
+            sendQuery();
+          }
+        });
+    </script>
+  </body>
+</html>
